@@ -353,18 +353,20 @@ def test_raises_craft_error_stderr():
             raise CraftCommandError("boom", stderr="error: no space left")
 
 
-@pytest.mark.parametrize(
-    "error",
-    [
-        pytest.param(CraftError("boom"), id="no-stderr-attribute"),
-        pytest.param(CraftCommandError("boom", stderr=None), id="stderr-none"),
-    ],
-)
-def test_raises_craft_error_stderr_missing(error):
+def test_raises_craft_error_stderr_none():
     """Matching on stderr fails if the error has no stderr to show."""
     with pytest.raises(AssertionError, match="stderr mismatch: .* got None"):
-        with raises_craft_error(stderr="anything"):
-            raise error
+        with raises_craft_error(CraftCommandError, stderr="anything"):
+            raise CraftCommandError("boom", stderr=None)
+
+
+def test_raises_craft_error_stderr_needs_command_error():
+    """Passing stderr for an exception class without a stderr field is a usage error."""
+    with pytest.raises(TypeError, match="CraftCommandError and its subclasses"):
+        raises_craft_error(stderr="anything")
+
+    with pytest.raises(TypeError, match="not CraftError$"):
+        raises_craft_error(CraftError, stderr="anything")
 
 
 def test_raises_craft_error_retcode_exact():

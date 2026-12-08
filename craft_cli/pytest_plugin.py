@@ -34,7 +34,7 @@ except ImportError as err:
 from typing_extensions import Self
 
 from craft_cli import messages, printer
-from craft_cli.errors import CraftError
+from craft_cli.errors import CraftCommandError, CraftError
 
 if TYPE_CHECKING:
     from unittest.mock import _Call
@@ -63,8 +63,8 @@ def raises_craft_error(
     expressions matched with `re.search`; `retcode` is compared for exact
     equality. Any field left as `None` is not checked.
 
-    `stderr` exists only on `CraftCommandError` and its subclasses, so
-    matching on it fails for any other `CraftError`.
+    `stderr` exists only on `CraftCommandError` and its subclasses, so passing
+    it with any other expected exception raises `TypeError`.
 
     The returned object is a real `pytest.raises` context manager, so the
     `as` binding and `pytest.RaisesGroup` composition work as usual:
@@ -75,6 +75,11 @@ def raises_craft_error(
     On a field mismatch the assertion error names the offending field, e.g.
     `retcode mismatch: expected 2, got 1`.
     """
+    if stderr is not None and not issubclass(expected_exception, CraftCommandError):
+        raise TypeError(
+            "stderr can only be matched on CraftCommandError and its subclasses, "
+            f"not {expected_exception.__name__}"
+        )
 
     def _check_fields(exc: CraftError) -> bool:
         for field_name, pattern in (
@@ -85,7 +90,7 @@ def raises_craft_error(
         ):
             if pattern is None:
                 continue
-            value = getattr(exc, field_name, None)
+            value = getattr(exc, field_name)
             if value is None or not re.search(pattern, value):
                 raise AssertionError(
                     f"{field_name} mismatch: expected {pattern!r}, got {value!r}"
