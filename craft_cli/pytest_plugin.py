@@ -48,6 +48,7 @@ def raises_craft_error(
     resolution: str | re.Pattern[str] | None = None,
     docs_url: str | re.Pattern[str] | None = None,
     retcode: int | None = None,
+    stderr: str | re.Pattern[str] | None = None,
 ) -> pytest.RaisesExc[CraftError]:
     """Assert that a `CraftError` is raised, matching on its fields.
 
@@ -58,9 +59,12 @@ def raises_craft_error(
     Like `pytest.raises`, the expected exception type is the first positional
     argument and defaults to `CraftError`; pass a subclass to be more specific.
 
-    `match`, `details`, `resolution` and `docs_url` are regular expressions
-    matched with `re.search`; `retcode` is compared for exact equality. Any
-    field left as `None` is not checked.
+    `match`, `details`, `resolution`, `docs_url` and `stderr` are regular
+    expressions matched with `re.search`; `retcode` is compared for exact
+    equality. Any field left as `None` is not checked.
+
+    `stderr` exists only on `CraftCommandError` and its subclasses, so
+    matching on it fails for any other `CraftError`.
 
     The returned object is a real `pytest.raises` context manager, so the
     `as` binding and `pytest.RaisesGroup` composition work as usual:
@@ -77,10 +81,11 @@ def raises_craft_error(
             ("details", details),
             ("resolution", resolution),
             ("docs_url", docs_url),
+            ("stderr", stderr),
         ):
             if pattern is None:
                 continue
-            value = getattr(exc, field_name)
+            value = getattr(exc, field_name, None)
             if value is None or not re.search(pattern, value):
                 raise AssertionError(
                     f"{field_name} mismatch: expected {pattern!r}, got {value!r}"

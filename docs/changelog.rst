@@ -6,6 +6,18 @@ Changelog
 See the `Releases page`_ on GitHub for a complete list of commits that are
 included in each version.
 
+.. _release-3.6.0:
+
+3.6.0 (unreleased)
+------------------
+
+New features:
+
+- Add a ``stderr`` parameter to
+  :py:func:`~craft_cli.pytest_plugin.raises_craft_error` to match on the
+  ``stderr`` of a :py:class:`~craft_cli.errors.CraftCommandError`, which the
+  emitter shows to the user when reporting the error.
+
 .. _release-3.5.0:
 
 3.5.0 (2026-11-18)
