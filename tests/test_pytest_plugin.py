@@ -339,6 +339,36 @@ def test_raises_craft_error_text_fields(field, kwargs, error_kwargs):
         raise CraftError("boom", **error_kwargs)
 
 
+def test_raises_craft_error_stderr():
+    """The stderr of a CraftCommandError is matched with re.search."""
+    with raises_craft_error(CraftCommandError, stderr="permission .* denied"):
+        raise CraftCommandError("boom", stderr="error: permission was denied")
+
+    # bytes are matched after decoding, as the emitter shows them
+    with raises_craft_error(CraftCommandError, stderr="permission denied"):
+        raise CraftCommandError("boom", stderr=b"error: permission denied")
+
+    with pytest.raises(AssertionError, match="stderr mismatch"):
+        with raises_craft_error(CraftCommandError, stderr="permission denied"):
+            raise CraftCommandError("boom", stderr="error: no space left")
+
+
+def test_raises_craft_error_stderr_none():
+    """Matching on stderr fails if the error has no stderr to show."""
+    with pytest.raises(AssertionError, match="stderr mismatch: .* got None"):
+        with raises_craft_error(CraftCommandError, stderr="anything"):
+            raise CraftCommandError("boom", stderr=None)
+
+
+def test_raises_craft_error_stderr_needs_command_error():
+    """Passing stderr for an exception class without a stderr field is a usage error."""
+    with pytest.raises(TypeError, match="CraftCommandError and its subclasses"):
+        raises_craft_error(stderr="anything")
+
+    with pytest.raises(TypeError, match="not CraftError$"):
+        raises_craft_error(CraftError, stderr="anything")
+
+
 def test_raises_craft_error_retcode_exact():
     """The retcode is matched by exact equality."""
     with raises_craft_error(retcode=2):
