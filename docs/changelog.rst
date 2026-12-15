@@ -17,6 +17,10 @@ New features:
   :py:func:`~craft_cli.pytest_plugin.raises_craft_error` to match on the
   ``stderr`` of a :py:class:`~craft_cli.errors.CraftCommandError`, which the
   emitter shows to the user when reporting the error.
+- If a command doesn't define the ``overview`` attribute, its class docstring
+  is now used as the overview.
+- If a command doesn't define the ``help_msg`` attribute, the first paragraph
+  of its class docstring is now used as the help message.
 
 .. _release-3.5.0:
 
