@@ -50,7 +50,7 @@ dev = [
 docs = [
   "pytest>=8.4",  # pytest is imported by the code, which is parsed for api gen.
   "sphinx-lint==1.0.2",
-  "sphinx-toolbox==4.3.1",
+  "sphinx-toolbox==4.4.0",
   "sphinxext-rediraffe==0.3.0",
   { include-group = "docs-sphinx-stack" },
 ]
@@ -60,7 +60,6 @@ docs-sphinx-stack = [
   "canonical-sphinx~=0.6",
   "myst-parser~=4.0",
   "packaging~=26.1",
-  "rst2html>=2020.7.4",
   "sphinx-autobuild>=2024.10.3",
   # "sphinx-config-options~=0.1",
   # "sphinx-contributor-listing~=0.1",
@@ -333,8 +332,10 @@ constraint-dependencies = [
   # minimum version in this section.
   # This allows standalone builds to avoid CVEs while not placing undue constraints on
   # downstream users of the library.
+  "certifi>=2026.10.18",
   "cffi>=1.15",
   "filelock>=3.20.3",
+  "filelock>=4.3.0; python_version >= '3.11'",
   "gitpython>=3.1.50",
   "httplib2>=0.20.0",
   "idna>=3.15",
@@ -354,6 +355,7 @@ constraint-dependencies = [
   "regex>=2021.11.10",
   "requests>=2.33.0",
   "setuptools>=50",
+  "soupsieve>=4.0.0; python_full_version >= '3.11.5'",
   "sphinx-basic-ng>=1.0.0b1",
   "starlette>=1.3.1",
   "tornado>=4.0",

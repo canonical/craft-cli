@@ -28,6 +28,7 @@ import pytest_mock
 from craft_cli import messages
 from craft_cli.errors import CraftCommandError, CraftError
 from craft_cli.messages import Emitter, EmitterMode, _Handler
+from craft_cli.pytest_plugin import raises_craft_error
 
 FAKE_LOG_NAME = "fakelog.log"
 
@@ -1518,7 +1519,7 @@ def test_prompt_errors_out_without_tty(
     mock_isatty.return_value = False
     emit = get_initiated_emitter(emitter_mode)
 
-    with pytest.raises(CraftError, match="prompting not possible without tty"):
+    with raises_craft_error(match="prompting not possible without tty"):
         emit.prompt("no prompting without tty!")
 
 
@@ -1530,5 +1531,5 @@ def test_prompt_does_not_allow_empty_input(
     """The emitter should not allow empty input."""
     mocker.patch("builtins.input", fake_input(""))
 
-    with pytest.raises(CraftError, match="input cannot be empty"):
+    with raises_craft_error(match="input cannot be empty"):
         initiated_emitter.prompt("prompt")

@@ -52,8 +52,7 @@ def test_emitter_record_message_plain(emitter):
     messages.emit.message("foobar")
 
     emitter.assert_message("foobar")
-    with pytest.raises(AssertionError):
-        emitter.assert_message("foo")
+    emitter.assert_no_message("foo")
 
 
 def test_emitter_record_progress_simple_plain(emitter):
@@ -62,8 +61,7 @@ def test_emitter_record_progress_simple_plain(emitter):
     messages.emit.progress("foobar")
 
     emitter.assert_progress("foobar")
-    with pytest.raises(AssertionError):
-        emitter.assert_progress("foo")
+    emitter.assert_no_progress("foo")
 
 
 def test_emitter_record_progress_permanent_plain(emitter):
@@ -72,10 +70,8 @@ def test_emitter_record_progress_permanent_plain(emitter):
     messages.emit.progress("foobar", permanent=True)
 
     emitter.assert_progress("foobar", permanent=True)
-    with pytest.raises(AssertionError):
-        emitter.assert_progress("foo", permanent=True)
-    with pytest.raises(AssertionError):
-        emitter.assert_progress("foobar")
+    emitter.assert_no_progress("foo", permanent=True)
+    emitter.assert_no_progress("foobar")
 
 
 def test_emitter_record_verbose_plain(emitter):
@@ -84,8 +80,7 @@ def test_emitter_record_verbose_plain(emitter):
     messages.emit.verbose("foobar")
 
     emitter.assert_verbose("foobar")
-    with pytest.raises(AssertionError):
-        emitter.assert_verbose("foo")
+    emitter.assert_no_verbose("foo")
 
 
 def test_emitter_record_warning_plain(emitter):
@@ -94,8 +89,7 @@ def test_emitter_record_warning_plain(emitter):
     messages.emit.warning("foobar")
 
     emitter.assert_warning("foobar")
-    with pytest.raises(AssertionError):
-        emitter.assert_warning("foo")
+    emitter.assert_no_warning("foo")
 
 
 def test_emitter_record_debug_plain(emitter):
@@ -104,8 +98,7 @@ def test_emitter_record_debug_plain(emitter):
     messages.emit.debug("foobar")
 
     emitter.assert_debug("foobar")
-    with pytest.raises(AssertionError):
-        emitter.assert_debug("foo")
+    emitter.assert_no_debug("foo")
 
 
 def test_emitter_record_trace_plain(emitter):
@@ -114,8 +107,7 @@ def test_emitter_record_trace_plain(emitter):
     messages.emit.trace("foobar")
 
     emitter.assert_trace("foobar")
-    with pytest.raises(AssertionError):
-        emitter.assert_trace("foo")
+    emitter.assert_no_trace("foo")
 
 
 def test_emitter_record_message_regex(emitter):
@@ -345,6 +337,36 @@ def test_raises_craft_error_text_fields(field, kwargs, error_kwargs):
     """The extra text fields are matched with re.search."""
     with raises_craft_error(**kwargs):
         raise CraftError("boom", **error_kwargs)
+
+
+def test_raises_craft_error_stderr():
+    """The stderr of a CraftCommandError is matched with re.search."""
+    with raises_craft_error(CraftCommandError, stderr="permission .* denied"):
+        raise CraftCommandError("boom", stderr="error: permission was denied")
+
+    # bytes are matched after decoding, as the emitter shows them
+    with raises_craft_error(CraftCommandError, stderr="permission denied"):
+        raise CraftCommandError("boom", stderr=b"error: permission denied")
+
+    with pytest.raises(AssertionError, match="stderr mismatch"):
+        with raises_craft_error(CraftCommandError, stderr="permission denied"):
+            raise CraftCommandError("boom", stderr="error: no space left")
+
+
+def test_raises_craft_error_stderr_none():
+    """Matching on stderr fails if the error has no stderr to show."""
+    with pytest.raises(AssertionError, match="stderr mismatch: .* got None"):
+        with raises_craft_error(CraftCommandError, stderr="anything"):
+            raise CraftCommandError("boom", stderr=None)
+
+
+def test_raises_craft_error_stderr_needs_command_error():
+    """Passing stderr for an exception class without a stderr field is a usage error."""
+    with pytest.raises(TypeError, match="CraftCommandError and its subclasses"):
+        raises_craft_error(stderr="anything")
+
+    with pytest.raises(TypeError, match="not CraftError$"):
+        raises_craft_error(CraftError, stderr="anything")
 
 
 def test_raises_craft_error_retcode_exact():
