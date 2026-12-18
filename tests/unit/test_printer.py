@@ -921,6 +921,49 @@ def test_logfile_used(log_filepath):
     assert log_filepath.read_text() == "2009-09-01 12:13:15.123 test text\n"
 
 
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        pytest.param("\x1b[1;31merror\x1b[0m: failed", "error: failed", id="sgr"),
+        pytest.param("\x1b[38;5;208morange\x1b[m", "orange", id="sgr-256"),
+        pytest.param("50%\x1b[K\x1b[2A\x1b[?25l", "50%", id="cursor"),
+        pytest.param("plain\x1b(B\x1b[m text", "plain text", id="charset"),
+        pytest.param(
+            "\x1b]8;;https://example.com\x1b\\link\x1b]8;;\x1b\\",
+            "link",
+            id="osc-hyperlink-st",
+        ),
+        pytest.param("\x1b]0;window title\x07done", "done", id="osc-title-bel"),
+        pytest.param("one\x1b[32m\ntwo\x1b[0m", "one\ntwo", id="multiline"),
+        pytest.param("no escapes [32m here", "no escapes [32m here", id="no-escape"),
+    ],
+)
+def test_logfile_strips_escape_sequences(log_filepath, text, expected):
+    """Terminal escape sequences are not written to the log file."""
+    printer = Printer(log_filepath)
+
+    fake_now = datetime(2009, 9, 1, 12, 13, 15, 123456)
+    printer._log(_MessageInfo(None, text, created_at=fake_now))
+    printer.stop()
+
+    expected_log = "".join(
+        f"2009-09-01 12:13:15.123 {line}\n" for line in expected.split("\n")
+    )
+    assert log_filepath.read_text() == expected_log
+
+
+def test_escape_sequences_kept_on_stream(capsys, log_filepath):
+    """Only the log file loses the escape sequences, not the shown output."""
+    printer = Printer(log_filepath)
+
+    printer.show(sys.stdout, "\x1b[31mred\x1b[0m", use_timestamp=False)
+    printer.stop()
+
+    out, _ = capsys.readouterr()
+    assert out == "\x1b[31mred\x1b[0m\n"
+    assert log_filepath.read_text().endswith(" red\n")
+
+
 def test_logfile_flush(log_filepath, mocker):
     """Printer flushes the log file after every write."""
     printer = Printer(log_filepath)

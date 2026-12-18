@@ -23,6 +23,7 @@ import os
 import pathlib
 import platform
 import queue
+import re
 import shutil
 import sys
 import threading
@@ -52,6 +53,13 @@ ANSI_CLEAR_LINE_TO_END = "\x1b[K"  # ANSI escape code to clear the rest of the l
 ANSI_HIDE_CURSOR = "\x1b[?25l"
 ANSI_SHOW_CURSOR = "\x1b[?25h"
 ANSI_RESET = "\x1b[0m"
+
+# Terminal escape sequences to drop from the log file: CSI (colours, cursor moves),
+# OSC (titles, hyperlinks) terminated by BEL or ST, DCS/SOS/PM/APC strings, and the
+# remaining two-or-more character escapes such as charset selection (ESC ( B).
+_ESCAPE_SEQUENCE_RE = re.compile(
+    r"\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07\x1b]*(?:\x07|\x1b\\)|[PX^_][^\x1b]*\x1b\\|[ -/]*[0-~])"
+)
 
 
 def _safe_print(*args: Any, **kwargs: Any) -> None:
@@ -498,7 +506,11 @@ class Printer:
     def _log(self, message: _MessageInfo) -> None:
         """Write the line message to the log file."""
         timestamp_str = message.created_at.isoformat(sep=" ", timespec="milliseconds")
-        for line in message.text.split("\n"):
+        text = message.text
+        if "\x1b" in text:
+            # The log file is plain text, so keep the terminal formatting out of it.
+            text = _ESCAPE_SEQUENCE_RE.sub("", text)
+        for line in text.split("\n"):
             self.log.write(f"{timestamp_str} {line}\n")
         # Flush the file: protect a bit in case of crashes, and multiprocess-based
         # parallelism.

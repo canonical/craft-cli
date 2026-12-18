@@ -22,6 +22,11 @@ New features:
 - If a command doesn't define the ``help_msg`` attribute, the first paragraph
   of its class docstring is now used as the help message.
 
+Bug fixes:
+
+- Strip terminal escape sequences, such as colours from a subprocess's output,
+  from the log file. Output shown in the terminal keeps its formatting.
+
 .. _release-3.5.0:
 
 3.5.0 (2026-11-18)
